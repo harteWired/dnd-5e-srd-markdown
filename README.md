@@ -1,232 +1,79 @@
-# D&D 5e SRD 5.2.1 Markdown (2024) - Complete 5th Edition Reference
+# D&D 5e (2024) SRD 5.2.1 — Atomized Markdown
+
+A fork of [downfallx/dnd-5e-srd-markdown](https://github.com/downfallx/dnd-5e-srd-markdown) that splits the consolidated topic files into a one-file-per-entry layout. Every spell, monster, magic item, class, species, and background lives in its own markdown file — designed for direct linking from Obsidian vaults, retrieval-augmented LLMs, and any tool that wants surgical reads of individual rules content.
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![D&D 5e 2024](https://img.shields.io/badge/D%26D%205e-2024%20(5.2.1)-red.svg)](https://www.dndbeyond.com/)
-[![Format](https://img.shields.io/badge/format-markdown-blue.svg)](https://commonmark.org/)
 
-The complete **D&D 5e (2024) System Reference Document 5.2.1** converted to clean, developer-friendly Markdown format. Perfect for developers, content creators, and DMs who need programmatic access to official **Dungeons & Dragons 5th Edition** rules. Includes all 12 classes, 500+ spells, 400+ monsters, and complete D&D 5e gameplay rules.
+## Why atomize?
 
-## What is This?
+The upstream repo ships SRD 5.2.1 as 13 large topic files: `spells.md` (319 KB), `classes.md` (292 KB), `monsters-A-Z.md`, etc. That's great for whole-file scans but wasteful when you only need one entry. Splitting at entry granularity:
 
-The **D&D 5e (2024) SRD 5.2.1** is the official rules reference released by Wizards of the Coast under the Creative Commons Attribution 4.0 International License. This repository provides the **entire Dungeons & Dragons 5th Edition SRD in Markdown format** instead of PDF, making it ideal for D&D 5e apps, character builders, spell databases, and virtual tabletops:
+- **LLM tool calls and RAG**: read one ~2 KB file for "what does Fireball do?" instead of loading 319 KB.
+- **Obsidian wiki-linking**: `[[Fireball]]` resolves; backlinks work; per-entry metadata sticks.
+- **Diffs and history**: per-entry git history, not a giant per-file blame.
+- **Grep is unchanged**: `grep -l necrotic Spells/*.md` is the same complexity.
 
-- **Machine-readable** - Easy to parse and integrate into applications
-- **Version-controllable** - Track changes with Git
-- **Developer-friendly** - Use in static site generators, documentation tools, or APIs
-- **Searchable** - Find what you need with grep, GitHub search, or your IDE
-- **Accessible** - Works with screen readers and text-to-speech tools
+For aggregate queries (long-context analysis, hand-feeding the whole catalog to a tool), `source/` keeps the upstream consolidated files unchanged.
 
-## Contents
+## Layout
 
-The SRD is organized into focused markdown files for easy navigation:
+```
+Spells/                   339 files — one per spell
+Monsters/                 330 files — one per stat block (creatures + animals)
+Magic Items/              261 files — one per item, plus intro
+Classes/                   12 files — one per class
+Species/                   10 files — 9 species + intro
+Backgrounds/                5 files — 4 backgrounds + intro
+Equipment/                 14 topic files — Weapons, Armor, Tools, …
+Gameplay/                   9 topic files — Combat, D20 Tests, Exploration, …
+Gamemastering/              9 topic files — DM-side rules toolbox
+Feats.md                    All 17 SRD feats in one file (small + cohesive)
+Character Creation.md       Creation overview (small + cohesive)
+Rules Glossary.md           Conditions, terminology (intentionally not split)
+source/                     Upstream consolidated topic files, unchanged
+_split_srd.py               Deterministic splitter (re-runnable)
+SOURCE.md                   Provenance + splitter behavior notes
+```
 
-| File                                           | Size  | Description                           |
-| ---------------------------------------------- | ----- | ------------------------------------- |
-| [character-creation.md](character-creation.md) | 51KB  | Character creation steps and overview |
-| [character-origins.md](character-origins.md)   | 17KB  | Backgrounds and species               |
-| [classes.md](classes.md)                       | 292KB | All 12 core classes with subclasses   |
-| [equipment.md](equipment.md)                   | 71KB  | Weapons, armor, gear, and tools       |
-| [feats.md](feats.md)                           | 7.5KB | Character feats and abilities         |
-| [spells.md](spells.md)                         | 319KB | Complete spell list (A-Z)             |
-| [magic-items.md](magic-items.md)               | 239KB | Magic items and artifacts             |
-| [playing-the-game.md](playing-the-game.md)     | 64KB  | Core gameplay rules and mechanics     |
-| [gameplay-toolbox.md](gameplay-toolbox.md)     | 50KB  | Advanced rules and optional systems   |
-| [monsters.md](monsters.md)                     | 19KB  | Monster statistics overview           |
-| [monsters-A-Z.md](monsters-A-Z.md)             | 506KB | Complete bestiary                     |
-| [animals.md](animals.md)                       | 137KB | Animal statistics and companions      |
-| [rules-glossary.md](rules-glossary.md)         | 72KB  | Conditions, actions, and terminology  |
+## Reproducing or updating from upstream
 
-**Total:** ~1.9MB of pure D&D 5e rules content
-
-## Quick Start
-
-### For Developers
+If `downfallx` ships an upstream update:
 
 ```bash
-# Clone the repository
-git clone https://github.com/downfallx/dnd-5e-srd-markdown.git
+git remote add upstream https://github.com/downfallx/dnd-5e-srd-markdown.git
+git fetch upstream
+# pull just the topic markdown files into source/
+git checkout upstream/master -- '*.md'
+mv animals.md character-creation.md character-origins.md classes.md \
+   equipment.md feats.md gameplay-toolbox.md magic-items.md \
+   monsters-A-Z.md monsters.md playing-the-game.md rules-glossary.md \
+   spells.md source/
 
-# Use in your project
-cp -r dnd-5e-srd-markdown ./src/data/srd
+python3 _split_srd.py     # regenerate atomized layout
+git add . && git commit -m "Sync upstream + re-split"
 ```
 
-### For Static Site Generators
+The splitter is deterministic — same input always produces the same atomized output.
 
-```javascript
-// Example: Load spell data in a Next.js app
-import fs from 'fs';
-import path from 'path';
+## Notable splitter behaviors
 
-const spellsPath = path.join(process.cwd(), 'data/srd/spells.md');
-const spellsMarkdown = fs.readFileSync(spellsPath, 'utf8');
-```
+A few non-obvious decisions, documented in `SOURCE.md`:
 
-### For VTT Development
+- **Spells**: walks H4 entries after `## Spell Descriptions` using a signature-line heuristic (`_Level N <School> (...)_`) to skip sub-stat-block H4s like `Animated Object` and rogue H2 stat blocks like `Otherworldly Steed` that upstream leaves at inconsistent header levels. Sub-stat-blocks get absorbed into the parent spell's body so the file is self-contained.
+- **Monsters**: split at H3, not H2. Upstream uses H2 as a group header (`## Black Dragon`) and H3 as the actual stat block (`### Adult Black Dragon`, `### Ancient Black Dragon`, …). H2 splitting would lose Adult/Ancient/Wyrmling/Young as separate files.
+- **Animals** merge into `Monsters/` since the rest of the toolchain treats them as creatures.
+- **Magic items**: H4 entries scoped under `## Magic Items A–Z`; intro chapters (`Magic Item Rules`, `Cursed Items`, etc.) are collected into `Magic Items/# Magic Items.md`.
+- **Names with `/`**: kept in the heading, stripped from filenames (`Antipathy-Sympathy.md`).
 
-Integrate official D&D rules directly into your Virtual Tabletop:
+## Counts vs upstream README
 
-```typescript
-// Parse classes for character creation
-import { marked } from 'marked';
-import classData from './srd/classes.md';
+Upstream advertises "500+ spells, 400+ monsters." The actual SRD 5.2.1 content per the upstream files (and per this fork's split) is **339 spells, 330 monsters**. Numbers reconciled in `SOURCE.md`.
 
-const parsedClasses = marked.parse(classData);
-```
+## Attribution & License
 
-### For Obsidian/Notion Users
+This work includes material taken from the **System Reference Document 5.2.1** ("SRD 5.2.1") by Wizards of the Coast LLC, used under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode) ("CC-BY-4.0").
 
-Simply copy the markdown files into your vault/workspace for a complete D&D reference library with full text search and linking.
+Markdown conversion of SRD 5.2.1 © **[downfallx](https://github.com/downfallx/dnd-5e-srd-markdown)**, also under CC-BY-4.0. This fork's atomization, splitter, and layout changes are released under the same license.
 
-## Use Cases
-
-This repository is ideal for:
-
-- 🎮 **Game Development** - Build D&D-based video games or VTTs
-- 🤖 **AI Training** - Feed D&D rules to LLMs for game master bots
-- 📱 **Mobile Apps** - Character builders and spell reference apps
-- 📚 **Documentation Sites** - Create searchable D&D wikis
-- 🔧 **API Development** - Backend data for D&D web services
-- 📖 **Personal Reference** - Offline-first rules reference
-
-## Features
-
-### Clean Markdown Formatting
-
-- Proper heading hierarchy (`#`, `##`, `###`)
-- Markdown tables for stat blocks and data
-- Consistent formatting across all files
-- No vendor lock-in or proprietary formats
-
-### Structured Data
-
-Each file follows a consistent structure:
-
-- Clear section headers
-- Nested subsections for easy navigation
-- Tables for game statistics
-- Lists for features and abilities
-
-### Search-Friendly
-
-```bash
-# Find all spells with "fire" in the name
-grep -i "fire" spells.md
-
-# Find all creatures with CR 10+
-grep "**Challenge:**" monsters-A-Z.md | grep -E "1[0-9]|2[0-9]"
-
-# List all Wizard spells
-grep -A 5 "## Wizard Spells" classes.md
-```
-
-## Differences from PDF
-
-### Advantages
-
-- **No parsing required** - Already in a structured text format
-- **Git-friendly** - See exactly what changed between versions
-- **Portable** - Works on any device, no PDF reader needed
-- **Customizable** - Easy to modify or extend for homebrew content
-- **Linkable** - Deep link to specific sections on GitHub
-
-### Conversion Notes
-
-- Tables are formatted using GitHub-flavored markdown
-- Stat blocks use consistent markdown formatting
-- All content from the official SRD 5.2.1 is preserved
-- No proprietary formatting or embedded fonts
-
-## License
-
-This work includes material taken from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC and is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
-
-**You are free to:**
-
-- Share — copy and redistribute the material
-- Adapt — remix, transform, and build upon the material for any purpose
-
-**Under the following terms:**
-
-- Attribution — You must give appropriate credit to Wizards of the Coast
-
-The official SRD 5.2.1 can be found at [Wizards of the Coast's website](https://www.dndbeyond.com/).
-
-## Attribution
-
-Dungeons & Dragons, D&D, and their respective logos are trademarks of Wizards of the Coast LLC.
-
-This repository contains material from the System Reference Document 5.2.1, which is © 2024 Wizards of the Coast LLC. Used under Creative Commons Attribution 4.0 International License.
-
-## Contributing
-
-Found a formatting issue or conversion error? Contributions are welcome!
-
-### How to Contribute
-
-1. Fork this repository
-2. Create a feature branch (`git checkout -b fix/spell-formatting`)
-3. Make your changes
-4. Ensure markdown is properly formatted (use a linter like `markdownlint`)
-5. Submit a pull request
-
-### Guidelines
-
-- Preserve all official content exactly as written
-- Maintain consistent markdown formatting
-- Use tables for stat blocks and data
-- Add links between related sections where helpful
-- Follow the existing heading hierarchy
-
-## FAQ
-
-### Is this official?
-
-The content is official (SRD 5.2.1 from Wizards of the Coast), but the markdown conversion is community-maintained.
-
-### Can I use this in my commercial project?
-
-Yes! The Creative Commons Attribution 4.0 license allows commercial use. Just provide attribution to Wizards of the Coast.
-
-### How is this different from other SRD repos?
-
-- **Latest version**: Uses SRD 5.2.1 (2024 revision)
-- **Clean formatting**: Carefully converted with consistent structure
-- **Complete**: All SRD content included, organized by topic
-- **Maintained**: Actively accepting improvements and corrections
-
-### What's not included?
-
-The SRD is a subset of the core D&D rules. Not included:
-
-- Character creation options beyond those in the SRD
-- Subclasses not in the SRD
-- Setting-specific content (Forgotten Realms, Eberron, etc.)
-- Adventure content and campaigns
-
-For the complete rules, purchase the official Player's Handbook, Dungeon Master's Guide, and Monster Manual.
-
-## Related Projects
-
-Looking for more D&D development resources?
-
-- [5e-database](https://github.com/bagelbits/5e-database) - D&D 5e API
-- [5e-srd-api](https://github.com/5e-bits/5e-srd-api) - REST API for D&D 5e
-- [open5e](https://github.com/open5e/open5e-api) - D&D 5e open-source API
-
-## Support
-
-- 🐛 **Found a bug?** [Open an issue](https://github.com/downfallx/dnd-5e-srd-markdown/issues)
-- 💡 **Have a suggestion?** [Start a discussion](https://github.com/downfallx/dnd-5e-srd-markdown/discussions)
-- ⭐ **Like this project?** Star the repo!
-
-## Changelog
-
-### 1.0.0 (2024)
-
-- Initial release with complete SRD 5.2.1 content
-- All files converted to markdown format
-- Organized by topic for easy navigation
-
----
-
-**Disclaimer:** This is an independent conversion of the official D&D 5.2.1 SRD. It is not affiliated with, endorsed by, or sponsored by Wizards of the Coast.
+When using or redistributing, attribute both the original SRD (Wizards of the Coast) and downfallx's markdown conversion.
